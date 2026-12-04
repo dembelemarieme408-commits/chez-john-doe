@@ -1,3 +1,4 @@
+
 // Séance 3 – Atelier 2 : la cuisine de Chez John Doe.
 //   node seance-3/promesses.js
 
@@ -16,30 +17,58 @@ function preparerPlat(nom, ms) {
 }
 
 // ---------- Étape 1 : then, catch, finally ----------
-// Préparez le plat (1000 ms) avec then / catch / finally :
-// affichez le message ou « Erreur : … », puis « Ticket fermé ».
-// N'oubliez pas de RENVOYER la chaîne de promesses (return preparerPlat(...)...).
 function etape1(nom) {
-  // À compléter
+  return preparerPlat(nom, 1000)
+    .then((message) => {
+      console.log(message);
+    })
+    .catch((erreur) => {
+      console.log(`Erreur : ${erreur.message}`);
+    })
+    .finally(() => {
+      console.log("Ticket fermé");
+    });
 }
 
 // ---------- Étape 2 : async / await ----------
-// Salade d'avocat (500 ms), puis Kedjenou de poulet (1000 ms), puis Dêguê (300 ms),
-// l'un APRÈS l'autre. Affichez chaque message. Renvoyez la durée totale en ms.
 async function servirMenu() {
-  // À compléter
+  const debut = Date.now();
+
+  const entree = await preparerPlat("Salade d'avocat", 500);
+  console.log(entree);
+
+  const plat = await preparerPlat("Kedjenou de poulet", 1000);
+  console.log(plat);
+
+  const dessert = await preparerPlat("Dêguê", 300);
+  console.log(dessert);
+
+  const fin = Date.now();
+
+  return fin - debut;
 }
 
 // ---------- Étape 3 : les erreurs ----------
-// Essaie de préparer « nom » (300 ms). En cas d'erreur : affiche l'erreur et prépare un Garba (300 ms).
-// Renvoie toujours un message. Affiche « Ticket fermé » dans tous les cas.
 async function servirAvecSecours(nom) {
-  // À compléter
+  try {
+    const message = await preparerPlat(nom, 300);
+    return message;
+  } catch (erreur) {
+    console.log(`Erreur : ${erreur.message}`);
+    const secours = await preparerPlat("Garba", 300);
+    return secours;
+  } finally {
+    console.log("Ticket fermé");
+  }
 }
 
-// Lance l'erreur "Commande vide" si commande.lignes est vide ; renvoie "Commande valide" sinon.
+// Vérifier une commande
 async function verifierCommande(commande) {
-  // À compléter
+  if (commande.lignes.length === 0) {
+    throw new Error("Commande vide");
+  }
+
+  return "Commande valide";
 }
 
 // ---------- Exécution et vérifications : ne pas modifier ----------
