@@ -1,5 +1,6 @@
-// Séance 4 – Atelier 3 : dépendances, pièges et lots.
-//   node seance-4/dependances.js
+
+ // Séance 4 – Atelier 3 : dépendances, pièges et lots.
+ //   node seance-4/dependances.js
 
 import { plats } from "../donnees/menu.js";
 import { API, obtenirJSON, chronometrer } from "../outils/api.js";
@@ -9,7 +10,28 @@ import { verifier, bilan } from "../outils/verifier.js";
 // La commande d'abord, puis tous ses plats en même temps.
 // Renvoie { id, client, lignes: [{ nom, quantite, sousTotal }], total }
 async function detailCommande(id) {
-  // À compléter
+  const commande = await obtenirJSON(`${API}/commandes/${id}`);
+
+  const lesPlats = await Promise.all(
+    commande.lignes.map((ligne) =>
+      obtenirJSON(`${API}/plats/${ligne.platId}`)
+    )
+  );
+
+  const lignes = commande.lignes.map((ligne, index) => ({
+    nom: lesPlats[index].nom,
+    quantite: ligne.quantite,
+    sousTotal: lesPlats[index].prix * ligne.quantite
+  }));
+
+  const total = lignes.reduce((somme, ligne) => somme + ligne.sousTotal, 0);
+
+  return {
+    id: commande.id,
+    client: commande.client,
+    lignes,
+    total
+  };
 }
 
 // ---------- Étape 2 : deux fonctions FAUSSES (ne pas les corriger ici) ----------
@@ -28,16 +50,36 @@ async function prixDesPlatsFaux(ids) {
 
 // 4. Les versions correctes, concurrentes
 async function nomsDesPlats(ids) {
-  // À compléter
+  const plats = await Promise.all(
+    ids.map((id) => obtenirJSON(`${API}/plats/${id}`))
+  );
+
+  return plats.map((plat) => plat.nom);
 }
 
 async function prixDesPlats(ids) {
-  // À compléter
+  const plats = await Promise.all(
+    ids.map((id) => obtenirJSON(`${API}/plats/${id}`))
+  );
+
+  return plats.map((plat) => plat.prix);
 }
 
 // ---------- Étape 3 : par lots ----------
 async function traiterParLots(elements, taille, fonction) {
-  // À compléter
+  const resultats = [];
+
+  for (let i = 0; i < elements.length; i += taille) {
+    const lot = elements.slice(i, i + taille);
+
+    const resultatsDuLot = await Promise.all(
+      lot.map(fonction)
+    );
+
+    resultats.push(...resultatsDuLot);
+  }
+
+  return resultats;
 }
 
 // ---------- Exécution : ne pas modifier ----------
@@ -60,6 +102,7 @@ for (const taille of [1, 4, 6, 12]) {
   const { resultat, ms } = await chronometrer(() => traiterParLots(plats, taille, (p) => obtenirJSON(`${API}/stock/${p.id}`)));
   console.log(`  lots de ${String(taille).padStart(2)} : ${ms} ms, ${resultat?.length} stocks`);
 }
+
 const ordre = await traiterParLots([3, 1, 2], 2, async (n) => n * 10);
 verifier("traiterParLots garde l'ordre", ordre, [30, 10, 20]);
 bilan();
